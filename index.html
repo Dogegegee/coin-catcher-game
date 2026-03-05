@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>接金币小游戏（触控版）</title>
+  <style>
+    body{margin:0;background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,"PingFang SC",sans-serif;display:grid;place-items:center;min-height:100vh}
+    .wrap{text-align:center;width:min(95vw,460px)}
+    canvas{background:linear-gradient(#1e293b,#0b1220);border:2px solid #334155;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.4);max-width:95vw;height:auto}
+    .tips{margin-top:10px;color:#94a3b8;font-size:14px}
+    .ctrl{margin-top:12px;display:flex;gap:12px;justify-content:center}
+    button{font-size:18px;padding:10px 18px;border:0;border-radius:10px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h2>🎮 接金币小游戏（触控版）</h2>
+    <canvas id="game" width="420" height="600"></canvas>
+    <div class="tips">电脑：← →；手机：按下面左右按钮</div>
+    <div class="ctrl">
+      <button id="leftBtn">⬅️ 左</button>
+      <button id="rightBtn">➡️ 右</button>
+    </div>
+  </div>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const W=canvas.width,H=canvas.height;
+const p={w:80,h:16,x:W/2-40,y:H-40,s:7};
+let L=0,R=0,coins=[],score=0,miss=0,over=0,t=0;
+const spawn=()=>{const r=10+Math.random()*8;coins.push({x:r+Math.random()*(W-r*2),y:-20,r,vy:2+Math.random()*2.5})};
+function reset(){coins=[];score=0;miss=0;over=0;t=0;p.x=W/2-p.w/2} reset();
+function upd(){if(over)return;if(L)p.x-=p.s;if(R)p.x+=p.s;p.x=Math.max(0,Math.min(W-p.w,p.x));if(++t>25){spawn();t=0}
+for(let i=coins.length-1;i>=0;i--){const c=coins[i];c.y+=c.vy;const hit=c.x>p.x&&c.x<p.x+p.w&&c.y+c.r>=p.y&&c.y-c.r<=p.y+p.h;if(hit){score++;coins.splice(i,1);continue}
+if(c.y-c.r>H){miss++;coins.splice(i,1);if(miss>=5)over=1}}
+}
+function draw(){ctx.clearRect(0,0,W,H);for(let i=0;i<40;i++){const x=(i*97)%W,y=(i*53+performance.now()*0.03)%H;ctx.fillStyle='rgba(148,163,184,.3)';ctx.fillRect(x,y,2,2)}
+ctx.fillStyle='#22c55e';ctx.fillRect(p.x,p.y,p.w,p.h);ctx.fillStyle='#16a34a';ctx.fillRect(p.x,p.y-4,p.w,4);
+for(const c of coins){ctx.beginPath();ctx.arc(c.x,c.y,c.r,0,6.283);ctx.fillStyle='#facc15';ctx.fill();ctx.strokeStyle='#eab308';ctx.stroke()}
+ctx.fillStyle='#e2e8f0';ctx.font='20px sans-serif';ctx.fillText('得分: '+score,16,30);ctx.fillText('漏掉: '+miss+'/5',300,30);
+if(over){ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='bold 34px sans-serif';ctx.fillText('游戏结束',W/2,H/2-20);ctx.font='24px sans-serif';ctx.fillText('最终得分：'+score,W/2,H/2+20);ctx.textAlign='left'}}
+(function loop(){upd();draw();requestAnimationFrame(loop)})();
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft')L=1;if(e.key==='ArrowRight')R=1});
+addEventListener('keyup',e=>{if(e.key==='ArrowLeft')L=0;if(e.key==='ArrowRight')R=0});
+const bind=(id,set,val)=>{const b=document.getElementById(id);['touchstart','mousedown'].forEach(ev=>b.addEventListener(ev,e=>{e.preventDefault();set(val)}));['touchend','touchcancel','mouseup','mouseleave'].forEach(ev=>b.addEventListener(ev,e=>{e.preventDefault();set(0)}))};
+bind('leftBtn',v=>L=v,1); bind('rightBtn',v=>R=v,1);
+</script>
+</body>
+</html>
